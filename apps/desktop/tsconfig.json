@@ -1,0 +1,11 @@
+{
+  "extends": ["@tsconfig/node24/tsconfig.json", "@tsconfig/node-ts/tsconfig.json"],
+  "compilerOptions": {
+    // preload 是唯一的 .cjs，靠文件头的 @ts-check 校验它与 shared/ipc.ts 的契约
+    "allowJs": true,
+    "noEmit": true
+  },
+  "include": ["**/*.ts", "**/*.cjs"],
+  // out 是 electron-forge 的打包产物，里面是同一份源码的副本，不参与类型检查
+  "exclude": ["out"]
+}

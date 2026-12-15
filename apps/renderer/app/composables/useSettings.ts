@@ -1,0 +1,111 @@
+import type { Settings } from '#shared/settings/schema'
+import { defaults, schemaGroups } from '#shared/settings/schema'
+
+/** 改动停止多久后落盘 */
+const SAVE_DELAY = 500
+
+// 分组 + 字段一次算完，模板里不再调函数；顺序与 schema 一致
+const groups = Object.entries(schemaGroups).map(([groupKey, group]) => ({
+  key: groupKey,
+  title: group.title ?? groupKey,
+  description: group.description,
+  fields: Object.entries(group.properties).map(([fieldKey, field]) => ({
+    key: fieldKey,
+    title: field.title ?? fieldKey,
+    description: field.description,
+    type: field.type,
+  })),
+}))
+
+/** 设置页唯一的门面：读/写/重置分组 + 自动保存，页面不知道数据落在哪 */
+export function useSettings() {
+  const { $api } = useNuxtApp()
+
+  const values = ref<Settings>(defaults())
+  const loading = ref(false)
+  // 真正落盘后自增，订阅端据此重连
+  const revision = useState('settings:revision', () => 0)
+
+  // 服务端当前持有的内容快照，用来判断是否真的需要发请求
+  let saved = JSON.stringify(values.value)
+  let saving = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  /** 按 (分组, 字段) 读写；schema 推导的类型太精确，这里统一放宽 */
+  function read(group: string, field: string) {
+    return (values.value as any)[group][field]
+  }
+
+  function set(group: string, field: string, value: unknown) {
+    values.value = {
+      ...values.value,
+      [group]: { ...(values.value as any)[group], [field]: value },
+    }
+  }
+
+  function resetGroup(group: string) {
+    values.value = {
+      ...values.value,
+      [group]: (defaults() as any)[group],
+    }
+  }
+
+  async function load() {
+    loading.value = true
+    try {
+      const data = await $api<Settings>('/api/settings')
+      values.value = data
+      saved = JSON.stringify(data)
+    }
+    // 提示已由 plugins/api.ts 统一弹出，这里只需要把 loading 收尾
+    catch {}
+    finally {
+      loading.value = false
+    }
+  }
+
+  async function save() {
+    if (saving)
+      return
+
+    saving = true
+    let pushed = false
+    try {
+      // 保存期间又有改动就再存一轮；失败由拦截器提示，直接停
+      let payload = JSON.stringify(values.value)
+      while (payload !== saved) {
+        await $api('/api/settings', {
+          method: 'PUT',
+          // body 必须是快照：传响应式代理会在序列化前被改动，和 saved 脱钩
+          body: JSON.parse(payload),
+        })
+        saved = payload
+        pushed = true
+        payload = JSON.stringify(values.value)
+      }
+    }
+    catch {}
+    finally {
+      saving = false
+      if (pushed)
+        revision.value++
+    }
+  }
+
+  // values 每次都是整体替换，浅层 watch 就够
+  watch(values, () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => void save(), SAVE_DELAY)
+  })
+
+  onScopeDispose(() => clearTimeout(timer))
+
+  return {
+    groups,
+    loading,
+    read,
+    set,
+    resetGroup,
+    load,
+  }
+}

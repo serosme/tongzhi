@@ -1,0 +1,25 @@
+{
+  "name": "tongzhi",
+  "type": "module",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "run-p --race --silent dev:*",
+    "dev:worker": "pnpm -F @tongzhi/worker dev",
+    "dev:renderer": "pnpm -F @tongzhi/renderer dev",
+    "dev:desktop": "pnpm -F @tongzhi/desktop dev",
+    "build": "run-s --silent build:renderer build:desktop",
+    "build:renderer": "pnpm -F @tongzhi/renderer build",
+    "build:desktop": "pnpm -F @tongzhi/desktop build",
+    "deploy:worker": "pnpm -F @tongzhi/worker run deploy",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "lint": "eslint",
+    "lint:fix": "eslint --fix"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "^10.0.0",
+    "eslint": "^10.17.0",
+    "npm-run-all2": "^9.1.0",
+    "typescript": "6.0.3"
+  }
+}
