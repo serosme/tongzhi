@@ -18,7 +18,7 @@ const settingsSchema = {
     worker: {
       type: 'object',
       title: '通知服务',
-      description: 'tongzhi Worker 的连接配置',
+      description: 'Worker 的连接配置',
       properties: {
         server: {
           type: 'string',

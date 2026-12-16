@@ -4,8 +4,8 @@
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "scripts": {
-    "dev": "run-p --race --silent dev:*",
-    "dev:worker": "pnpm -F @tongzhi/worker dev",
+    "dev": "run-p --race --silent \"dev:*\"",
+    "dev:worker": "CI=1 pnpm -F @tongzhi/worker dev",
     "dev:renderer": "pnpm -F @tongzhi/renderer dev",
     "dev:desktop": "pnpm -F @tongzhi/desktop dev",
     "build": "run-s --silent build:renderer build:desktop",

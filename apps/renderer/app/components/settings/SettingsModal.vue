@@ -1,8 +1,7 @@
 <script setup lang="ts">
+const props = defineProps<{ settings: ReturnType<typeof useSettings> }>()
 const { isOpen } = useSettingsModal()
-const { groups, loading, read, set, resetGroup, load } = useSettings()
-
-onMounted(load)
+const { groups, loading, read, set, resetGroup } = props.settings
 </script>
 
 <template>

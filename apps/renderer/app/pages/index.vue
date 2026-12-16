@@ -1,10 +1,11 @@
 <script setup lang="ts">
-const { send } = useSubscription()
+const { send, sending } = usePublish()
 
 const message = ref('')
 
 async function submit() {
-  if (await send(message.value))
+  const text = message.value
+  if (await send(text) && message.value === text)
     message.value = ''
 }
 </script>
@@ -19,7 +20,7 @@ async function submit() {
         :ui="{ base: 'resize-none' }"
         placeholder="发送一条测试通知"
       />
-      <UButton label="发送" block @click="submit" />
+      <UButton label="发送" block :loading="sending" :disabled="!message" @click="submit" />
     </div>
   </div>
 </template>

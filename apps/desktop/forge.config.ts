@@ -7,13 +7,6 @@ const rendererOutput = path.resolve(import.meta.dirname, '../renderer/.output')
 
 export default {
   packagerConfig: {
-    executableName: 'tongzhi',
-    appBundleId: 'com.tongzhi.app',
-    win32metadata: {
-      ProductName: 'tongzhi',
-      FileDescription: 'tongzhi',
-      CompanyName: 'tongzhi',
-    },
     icon: path.resolve(import.meta.dirname, 'assets/icon.ico'),
     extraResource: [rendererOutput],
   },

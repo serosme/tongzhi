@@ -29,38 +29,30 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      - name: Generate version
-        id: version
+      - name: Generate manifest
+        id: manifest
         shell: pwsh
         run: |
+          $productName = (Get-Content -Raw apps/desktop/package.json | ConvertFrom-Json).productName
+          $shortcut = $productName.Substring(0, 1).ToUpperInvariant() + $productName.Substring(1)
           $cst = [TimeZoneInfo]::FindSystemTimeZoneById('China Standard Time')
           $now = [TimeZoneInfo]::ConvertTimeFromUtc([DateTime]::UtcNow, $cst)
-          $version = $now.ToString('yyyyMMddHHmmss')
-          Write-Host "version $version"
-          "version=$version" >> $env:GITHUB_OUTPUT
-
-      - name: Generate manifest
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
           $zip = Get-ChildItem 'apps/desktop/out/make/zip/win32/x64/*.zip' | Select-Object -First 1
           $hash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
 
-          $manifest = @"
-          {
-            "version": "$env:VERSION",
-            "architecture": {
-              "64bit": {
-                "url": "https://github.com/serosme/tongzhi/releases/latest/download/$($zip.Name)",
-                "hash": "$hash"
+          $manifest = [ordered]@{
+            version = $now.ToString('yyyyMMddHHmmss')
+            architecture = @{
+              '64bit' = @{
+                url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/latest/download/$($zip.Name)"
+                hash = $hash
               }
-            },
-            "shortcuts": [["tongzhi.exe", "Tongzhi"]]
+            }
+            shortcuts = ,@("$productName.exe", $shortcut)
           }
-          "@
-
-          [System.IO.File]::WriteAllText("$PWD/tongzhi.json", $manifest, (New-Object System.Text.UTF8Encoding($false)))
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content "$productName.json" -Encoding utf8NoBOM
+          "file=$productName.json" >> $env:GITHUB_OUTPUT
+          "zip=$($zip.FullName)" >> $env:GITHUB_OUTPUT
 
       - name: Delete existing release
         shell: pwsh
@@ -77,9 +69,10 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZIP_FILE: ${{ steps.manifest.outputs.zip }}
+          MANIFEST_FILE: ${{ steps.manifest.outputs.file }}
         run: |
-          $zip = Get-ChildItem 'apps/desktop/out/make/zip/win32/x64/*.zip' | Select-Object -First 1
           gh release create latest `
             --latest `
-            $zip.FullName `
-            tongzhi.json
+            $env:ZIP_FILE `
+            $env:MANIFEST_FILE
