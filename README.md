@@ -1,5 +1,9 @@
 # tongzhi
 
+本项目基于 [壳子（kezi-desktop）](https://github.com/serosme/kezi-desktop) 脚手架开发。
+
+桌面应用端口为 `2072`（开发和打包后相同）。本地 Worker 默认使用 `8787`。
+
 接收端订阅通知。其他服务、脚本或插件通过 HTTP 向 Worker 发布消息；Worker 是统一入口，多个发送端只要持有同一令牌即可向同一 topic 发送。
 
 ## 发送消息

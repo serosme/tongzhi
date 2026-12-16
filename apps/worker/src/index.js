@@ -36,7 +36,7 @@ export class TopicRoom extends DurableObject {
   }
 }
 
-// 渲染进程（http://localhost:2070）跨源直连，所以放行任意来源；鉴权仍靠令牌。
+// 渲染进程（http://localhost:2072）跨源直连，所以放行任意来源；鉴权仍靠令牌。
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type',

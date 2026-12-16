@@ -17,9 +17,14 @@ const groups = Object.entries(schemaGroups).map(([groupKey, group]) => ({
   })),
 }))
 
-/** 订阅和发送只使用服务端确认过的设置。 */
+/** 当前窗口共享的已保存设置，表单草稿不会提前生效。 */
 export function useSavedSettings() {
   return useState<Settings>('settings:saved', defaults)
+}
+
+/** 当前窗口首次读取设置时为 true。 */
+export function useSettingsLoading() {
+  return useState('settings:loading', () => true)
 }
 
 /** 由根组件初始化一次，表单编辑独立的草稿。 */
@@ -27,7 +32,7 @@ export function useSettings() {
   const { $api } = useNuxtApp()
   const settings = useSavedSettings()
   const values = ref<Settings>(defaults())
-  const loading = ref(true)
+  const loading = useSettingsLoading()
 
   // 服务端当前持有的内容快照，用来判断是否真的需要发请求
   let saved = JSON.stringify(values.value)

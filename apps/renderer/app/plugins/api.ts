@@ -9,8 +9,9 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   const $api = $fetch.create({
     onResponseError({ response }) {
-      const body = response._data as { message?: string, error?: string } | undefined
-      fail(body?.message ?? body?.error ?? `HTTP ${response.status}`)
+      const body = response._data as { message?: unknown, error?: unknown } | undefined
+      const detail = [body?.message, body?.error].find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      fail(detail ?? `HTTP ${response.status}`)
     },
     onRequestError({ error }) {
       fail(error.message)

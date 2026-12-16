@@ -8,11 +8,11 @@ import { app } from 'electron'
 
 const APP_HOST = 'localhost'
 // 必须与 apps/renderer dev 脚本的 --port 一致
-const APP_PORT = 2070
+const APP_PORT = 2072
 export const APP_URL = `http://${APP_HOST}:${APP_PORT}`
 
 // 设置的真源在渲染端，主进程只按需取值
-async function getSettings(): Promise<Settings> {
+export async function getSettings(): Promise<Settings> {
   const response = await fetch(`${APP_URL}/api/settings`)
 
   if (!response.ok)
