@@ -17,7 +17,7 @@ export function usePublish() {
         headers: { authorization: `Bearer ${token}` },
         body: { message },
       })
-      toast.add({ title: '已发送', description: `delivered=${delivered}` })
+      toast.add({ title: 'Sent', description: `Delivered: ${delivered}` })
       return true
     }
     catch {

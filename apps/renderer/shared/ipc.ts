@@ -3,8 +3,6 @@ export interface OpenWindowPayload {
   /** 窗口身份，同时是托盘菜单里显示的名字 */
   name: string
   path: string
-  /** 新建时是否立即显示，默认 true */
-  show?: boolean
 }
 
 /** 渲染进程只负责触发，通知由主进程弹出 */

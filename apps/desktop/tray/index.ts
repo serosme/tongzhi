@@ -27,24 +27,24 @@ export function createTray() {
 function windowMenu(win: BrowserWindow): MenuItemConstructorOptions[] {
   return [
     {
-      label: '显示',
+      label: 'Show',
       click: () => {
         win.show()
         win.focus()
       },
     },
     {
-      label: '隐藏',
+      label: 'Hide',
       click: () => win.hide(),
     },
     {
-      label: '开发者工具',
+      label: 'Developer Tools',
       click: () => showDevTools(win),
     },
     { type: 'separator' },
     // 绕过窗口 close 事件的隐藏逻辑，销毁窗口并停止该窗口的订阅。
     {
-      label: '关闭',
+      label: 'Close',
       click: () => win.destroy(),
     },
   ]
@@ -73,9 +73,9 @@ function refresh() {
           { type: 'separator' } satisfies MenuItemConstructorOptions,
         ]
       : []),
-    { label: '重启', click: relaunch },
+    { label: 'Restart', click: relaunch },
     {
-      label: '退出',
+      label: 'Quit',
       click: () => app.quit(),
     },
   ]))

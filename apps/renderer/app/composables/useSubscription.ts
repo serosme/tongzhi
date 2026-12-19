@@ -43,7 +43,7 @@ export function useSubscription() {
       ws = new WebSocket(url)
     }
     catch {
-      toast.add({ title: '无法建立订阅，请检查服务地址', color: 'error' })
+      toast.add({ title: 'Subscription failed. Check the server URL.', color: 'error' })
       return
     }
     socket = ws

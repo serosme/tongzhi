@@ -57,7 +57,7 @@ export async function openWindow(name: string, path: string, show = true): Promi
 
 /** 主窗口；名字同时是托盘菜单里显示的名字 */
 export function openMainWindow(show = true): Promise<void> {
-  return openWindow('通知', '/', show)
+  return openWindow('Notifications', '/', show)
 }
 
 /** 存活的窗口，顺序即创建顺序 */

@@ -28,7 +28,7 @@ else {
       await openMainWindow(showRequested || !general.silentStart)
     })
     .catch((error) => {
-      dialog.showErrorBox('启动失败', String(error))
+      dialog.showErrorBox('Startup failed', String(error))
       app.quit()
     })
 }

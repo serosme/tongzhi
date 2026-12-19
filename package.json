@@ -2,7 +2,7 @@
   "name": "tongzhi",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "run-p --race --silent \"dev:*\"",
     "dev:worker": "CI=1 pnpm -F @tongzhi/worker dev",
