@@ -1,4 +1,4 @@
-# tongzhi
+# 通知
 
 Windows 桌面通知接收器和配套的 Cloudflare Worker。脚本或服务通过 HTTP 发布消息，Worker 通过 WebSocket 推送给在线订阅者。桌面端基于 [壳子（kezi-desktop）](https://github.com/serosme/kezi-desktop) 开发。
 
