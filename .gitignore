@@ -1,16 +1,10 @@
-# Nuxt dev/build outputs
-.output
+# 构建输出
 .data
-.nuxt
-.nitro
 .cache
 dist
 
 # Cloudflare CLI build/local state
 .cloudflare
-
-# Electron Forge
-out
 
 # Node dependencies
 node_modules

@@ -1,132 +1,75 @@
 import { DurableObject } from 'cloudflare:workers'
 
-// 一个 topic 一个实例，负责广播。
+const HISTORY_SIZE = 100
+
 export class TopicRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    // ping/pong 由运行时直接应答，不唤醒休眠实例、不计 Duration。
-    this.ctx.setWebSocketAutoResponse(
-      new WebSocketRequestResponsePair('ping', 'pong'),
-    )
+    this.sql = ctx.storage.sql
+    this.sql.exec('CREATE TABLE IF NOT EXISTS inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL)')
   }
 
-  // 必须用 ctx.acceptWebSocket，否则实例无法休眠、一直计 Duration。
   async fetch() {
     const [client, server] = Object.values(new WebSocketPair())
     this.ctx.acceptWebSocket(server)
     return new Response(null, { status: 101, webSocket: client })
   }
 
-  // 广播给所有在线连接，单条发送失败跳过。
-  async broadcast(message) {
-    let delivered = 0
-    for (const ws of this.ctx.getWebSockets()) {
-      try {
-        ws.send(message)
-        delivered++
-      }
-      catch {}
-    }
-    return delivered
+  async recent() {
+    return this.sql.exec('SELECT id,message FROM inbox ORDER BY id DESC LIMIT ?', HISTORY_SIZE).toArray()
   }
 
-  // 客户端断开时要自己调一次 close()，完成关闭握手。
+  async publish(message) {
+    const record = this.ctx.storage.transactionSync(() => {
+      const row = this.sql.exec('INSERT INTO inbox(message) VALUES (?) RETURNING id,message', message).one()
+      this.sql.exec('DELETE FROM inbox WHERE id <= (SELECT id FROM inbox ORDER BY id DESC LIMIT 1 OFFSET ?)', HISTORY_SIZE)
+      return row
+    })
+    const payload = JSON.stringify(record)
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.send(payload)
+      }
+      catch {
+        ws.close(1011, 'Delivery failed')
+      }
+    }
+  }
+
   async webSocketClose(ws) {
     ws.close()
   }
 }
 
-// 渲染进程（http://localhost:2072）跨源直连，所以放行任意来源；鉴权仍靠令牌。
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'POST, OPTIONS',
-}
-
-// POST /topics/:topic/messages 发布；GET /topics/:topic/ws 订阅(WebSocket)。
 export default {
   async fetch(request, env, ctx) {
-    // 预检请求不带令牌，必须在鉴权前放行。
-    if (request.method === 'OPTIONS')
-      return new Response(null, { status: 204, headers: CORS })
-
+    const { method } = request
     const url = new URL(request.url)
-    const route = matchRoute(request.method, url.pathname)
-
-    if (!route)
-      return json({ error: 'not found' }, 404)
-
-    if (!authorized(request, env, url))
+    if (!env.TOKEN || request.headers.get('Authorization') !== `Bearer ${env.TOKEN}`)
       return json({ error: 'unauthorized' }, 401)
 
-    if (route.kind === 'subscribe') {
-      // 订阅必须是带 WebSocket 升级头的 GET。
+    const room = ctx.exports.TopicRoom.get(ctx.exports.TopicRoom.idFromName('.'))
+    const path = url.pathname
+    if (method === 'GET' && path === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket')
         return json({ error: 'websocket upgrade required' }, 400)
-      return topicStub(ctx.exports.TopicRoom, route.topic).fetch(request)
+      return room.fetch(request)
     }
-
-    return publish(request, ctx.exports.TopicRoom, route.topic)
+    if (method === 'GET' && path === '/messages')
+      return json({ messages: await room.recent() })
+    if (method !== 'POST' || path !== '/messages')
+      return json({ error: 'not found' }, 404)
+    const body = await request.json().catch(() => null)
+    if (typeof body?.message !== 'string' || !body.message)
+      return json({ error: 'empty message' }, 400)
+    await room.publish(body.message)
+    return new Response(null, { status: 204 })
   },
-}
-
-// 返回 { kind: 'publish' | 'subscribe', topic }，无匹配返回 null。
-function matchRoute(method, pathname) {
-  const seg = pathname.split('/').filter(Boolean)
-
-  if (seg.length !== 3 || seg[0] !== 'topics')
-    return null
-
-  const topic = safeDecode(seg[1])
-  if (!topic)
-    return null
-
-  if (method === 'POST' && seg[2] === 'messages')
-    return { kind: 'publish', topic }
-  if (method === 'GET' && seg[2] === 'ws')
-    return { kind: 'subscribe', topic }
-  return null
-}
-
-async function publish(request, room, topic) {
-  // body 只接受 JSON：{ "message": "..." }
-  const body = await request.json().catch(() => ({}))
-  const message = body?.message
-  if (typeof message !== 'string' || !message)
-    return json({ error: 'empty message' }, 400)
-
-  // 统一包成 { message } 广播，订阅端只需读 message。
-  const delivered = await topicStub(room, topic).broadcast(JSON.stringify({ message }))
-  return json({ delivered })
-}
-
-// 令牌：Authorization 头，或 ?token=（浏览器 WebSocket 带不了自定义头）。
-function authorized(request, env, url) {
-  if (!env.TOKEN)
-    return false // 未配置令牌则一律拒绝
-  if (request.headers.get('Authorization') === `Bearer ${env.TOKEN}`)
-    return true
-  return url.searchParams.get('token') === env.TOKEN
-}
-
-// 同名 topic 映射到同一个 DO 实例。
-function topicStub(room, topic) {
-  return room.get(room.idFromName(topic))
 }
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'content-type': 'application/json', ...CORS },
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   })
-}
-
-// 非法编码返回 null，不抛异常。
-function safeDecode(value) {
-  try {
-    return decodeURIComponent(value)
-  }
-  catch {
-    return null
-  }
 }

@@ -1,0 +1,16 @@
+product: android/app
+
+dependencies:
+  - com.squareup.okhttp3:okhttp:4.12.0
+  - androidx.activity:activity-compose:1.13.0
+  - $compose.foundation
+  - $compose.material3
+
+settings:
+  compose: enabled
+  android:
+    applicationId: me.seros.tongzhi
+    namespace: me.seros.tongzhi
+    compileSdk: 37
+    targetSdk: 36
+    minSdk: 26

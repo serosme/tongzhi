@@ -1,1 +1,3 @@
 * text=auto eol=lf
+
+apps/android/kotlin.bat text eol=crlf

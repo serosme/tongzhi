@@ -12,13 +12,12 @@ update:
     - typescript
 
 nodeLinker: hoisted
-hoistingLimits: projects
+hoistingLimits: workspaces
 shellEmulator: true
 
 packages:
-  - apps/*
+  - apps/worker
 
 allowBuilds:
   esbuild: true
-  vue-demi: true
   workerd: true

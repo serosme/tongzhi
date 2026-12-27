@@ -1,11 +1,11 @@
 import antfu from '@antfu/eslint-config'
 
 export default antfu({
-  // Globals provided by the Cloudflare Workers runtime (no types in plain JS).
+  ignores: ['apps/android/build/**'],
+  // WebSocketPair 由 Cloudflare Workers 运行时提供。
   languageOptions: {
     globals: {
       WebSocketPair: 'readonly',
-      WebSocketRequestResponsePair: 'readonly',
     },
   },
 })

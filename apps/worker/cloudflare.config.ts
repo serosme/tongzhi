@@ -1,11 +1,5 @@
 import { bindings, defineConfig, exports } from 'cf/config'
 
-/**
- * 本地开发令牌从 .dev.vars 读取；线上到 Cloudflare 页面为 Worker 设置
- * TOKEN 密钥（32 位十六进制字符串）。
- * TOKEN 只在开发模式声明：部署时不强制要求预先提供密钥，部署会保留已设置的密钥。
- */
-
 export default defineConfig(({ mode }) => ({
   worker: {
     name: 'tongzhi-worker',
@@ -15,14 +9,22 @@ export default defineConfig(({ mode }) => ({
     previewUrls: false,
     observability: {
       enabled: true,
+      headSamplingRate: 1,
+      redactQueryString: false,
       logs: {
+        enabled: true,
+        headSamplingRate: 1,
         invocationLogs: true,
+        persist: true,
       },
       traces: {
         enabled: true,
+        headSamplingRate: 1,
+        persist: true,
       },
     },
     env: {
+      // 本地从 .dev.vars 读取 TOKEN，线上使用 Cloudflare 中配置的同名密钥。
       TOKEN: mode === 'development'
         ? bindings.secret()
         : undefined,

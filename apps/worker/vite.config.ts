@@ -6,9 +6,10 @@ export default defineConfig({
     cloudflare(),
   ],
   server: {
-    // 与渲染端默认的 Worker 地址保持一致，并避免端口被占时静默换端口
     host: '127.0.0.1',
     port: 8787,
+    // 手机使用固定端口连接，端口被占用时直接报错。
     strictPort: true,
+    cors: false,
   },
 })

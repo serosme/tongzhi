@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Tongzhi</string>
+    <string name="channel_connection">连接状态</string>
+    <string name="channel_messages">消息通知</string>
+    <string name="connecting">正在连接</string>
+    <string name="connected">已连接</string>
+    <string name="missed">收到 %1$d 条离线消息，最新一条为 %2$s</string>
+    <string name="settings">设置</string>
+    <string name="server">服务器地址</string>
+    <string name="token">令牌</string>
+    <string name="save">保存</string>
+    <string name="send">发送</string>
+    <string name="permission_required">请允许通知权限</string>
+    <string name="setup_required">长按发送按钮设置</string>
+    <string name="connection_failed">无法连接服务器</string>
+</resources>
